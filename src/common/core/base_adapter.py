@@ -17,6 +17,7 @@ import logging
 import requests
 from abc import ABC
 from typing import Dict, Any, Optional
+from urllib.parse import quote
 
 from config import Config
 from common.auth.authentication_manager import AuthenticationManager
@@ -89,6 +90,39 @@ class BaseMDMAdapter(ABC):
                 verify_ssl=verify_ssl
             )
     
+    @staticmethod
+    def _build_resource_path(*segments: Any) -> str:
+        """
+        Build an endpoint path from segments, percent-encoding every segment.
+
+        Any caller-supplied value (record type, asset id, ...) must go through
+        this helper rather than being interpolated into an f-string. Encoding
+        with ``safe=''`` turns ``/`` into ``%2F`` and neutralises ``..``, so a
+        value can never escape its position in the path (path traversal).
+
+        Args:
+            *segments: Path segments, e.g. ``("algorithms", record_type)``.
+
+        Returns:
+            Encoded path, e.g. ``"algorithms/person"``.
+
+        Raises:
+            ValueError: If a segment is ``None``, empty, ``.`` or ``..``.
+                ``quote`` leaves dots untouched and HTTP clients collapse dot
+                segments, so these cannot be made safe by encoding. An empty
+                segment would address the parent collection instead of a
+                single resource, and ``None`` would become the text "None".
+        """
+        encoded = []
+        for segment in segments:
+            if segment is None:
+                raise ValueError("Invalid path segment: None")
+            text = str(segment)
+            if text in ("", ".", ".."):
+                raise ValueError(f"Invalid path segment: {text!r}")
+            encoded.append(quote(text, safe=""))
+        return "/".join(encoded)
+
     def build_url(self, endpoint: str) -> str:
         """
         Build full URL from endpoint path.

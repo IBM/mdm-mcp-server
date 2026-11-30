@@ -47,7 +47,7 @@ logging.basicConfig(
 logger = logging.getLogger(__name__)
 
 # Initialize MCP with identity-propagation middleware
-mcp = FastMCP("mdm-mcp-server", middleware=[UserTokenMiddleware()])
+mcp = FastMCP("mdm-mcp-server")
 
 # Get tools mode from configuration
 TOOLS_MODE = Config.MCP_TOOLS_MODE.lower()
