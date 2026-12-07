@@ -236,7 +236,7 @@ class MatchingMSAdapter(BaseMDMAdapter):
         Raises:
             requests.exceptions.RequestException: If request fails
         """
-        endpoint = f"algorithms/{record_type}"
+        endpoint = self._build_resource_path("algorithms", record_type)
         
         params = {
             "crn": crn,
